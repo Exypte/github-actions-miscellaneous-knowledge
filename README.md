@@ -1,25 +1,42 @@
-# github-actions-miscellaneous-knowledge
+# Test 2026-12-02: pull_request_target policy
 
-Notes and experiments about GitHub Actions.
+## Question
 
-Each experiment gets its own branch, named `test/YYYY-MM-DD-<short-slug>`. The branch holds the workflows
-and a `README.md` with the question, the setup, and the result, with links to the runs. Test branches are
-never merged. `main` only keeps this index and general notes.
+From 2026-12-02, GitHub blocks `pull_request_target` by default on public repositories that have no applicable
+Actions event policy. Is this repository blocked, although it was created on 2026-10-30, after Actions policies
+went GA on 2026-09-17? Does a repository policy that allows the event for one workflow file lift the block for
+that file only?
 
-[AGENTS.md](AGENTS.md) describes how to add a test.
+## Setup
 
-## Tests
+Two workflows on `main` (GitHub reads `pull_request_target` workflows from the default branch only). They run
+only for pull requests into this branch:
 
-Newest first.
+- `.github/workflows/pull-request-target-policy-default.yml`: no policy targets it, so only the default rule decides.
+- `.github/workflows/pull-request-target-policy-allowed.yml`: the repository policy
+  `allow-pull-request-target-2026-12-02` (id 19364, active) targets this file only and allows
+  `pull_request_target`, `pull_request`, `push` and `workflow_dispatch`.
 
-| Date | Test | Branch | Question | Result |
-| ---- | ---- | ------ | -------- | ------ |
-| 2026-11-27 | `always()` after a skipped gate job | [test/2026-11-27-always-after-skipped-gate](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-27-always-after-skipped-gate) | A fork pull request skips a `gate` job. Which jobs that need it still run, and what do they read in `needs.gate.result` and `needs.gate.outputs.*`? | ⚠️ `if: always()` runs for the fork, alone or next to a condition on the repository's own name. The result reads `skipped` and the outputs are empty, so `always() && needs.gate.result == 'success'` keeps the fork out, and a job with no `if:` behind it too. A job with no `if:` behind a job that ran with `always()` is skipped as well. |
-| 2026-11-27 | Condition on the repository's own name | [test/2026-11-27-repository-name-condition](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-27-repository-name-condition) | Does `if: github.repository == 'owner/repo'` keep a fork pull request out of a `pull_request_target` or `workflow_run` job that checks out the head commit? | ❌ No. It is true for every run in the repository: the fork PR's job ran, checked out the fork's commit and read the repository secret, on both events. Comparing the head repository with `github.repository` did skip the fork. |
-| 2026-11-20 | Boolean expressions in `run:` | [test/2026-11-20-boolean-expressions](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-20-boolean-expressions) | Do comparisons, `!`, `contains()` / `startsWith()` / `endsWith()` and `&&` / `\|\|` of those over a free-text field always render `true` / `false` in `run:`? | ✅ Yes: 182 evaluations, all `true` / `false`, payload never ran. `&&` / `\|\|` with the field itself as an operand (`true && F`, `F == 'x' \|\| F`) render the field and run the payload. |
-| 2026-11-20 | Case sensitivity of `uses:` | [test/2026-11-20-uses-case-sensitivity](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-20-uses-case-sensitivity) | Is `uses:` resolved case-sensitively, for actions and reusable workflows? | ⚠️ Owner and repository are not: `ACTIONS/CHECKOUT@<sha>` and an upper-cased reusable workflow owner/repo both ran. The ref (`@V4`) and the workflow path (`Reusable.yml`) are case-sensitive and fail. |
-| 2026-11-13 | Required approval bypass | [test/2026-11-13-required-approval-bypass](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-13-required-approval-bypass) | If a branch requires a check *and* an approval, can one workflow clear both and merge? | ❌ Not protected here. With "Actions can approve PRs" on and a write token, the workflow posted the check, approved as `github-actions`, and merged. `require_last_push_approval` didn't stop the bot approval. |
-| 2026-11-13 | Secret reachability | [test/2026-11-13-secret-reachability](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-13-secret-reachability) | Which secrets can a workflow pushed to any branch, or opened from a fork, read? Does an environment restricted to `main` protect a secret? | ⚠️ A branch workflow reads every repository secret; a fork PR reads none. An environment secret limited to `main` stays out of reach: empty without `environment:`, and the job is rejected when it asks for the environment. |
-| 2026-11-13 | Required check source pinning | [test/2026-11-13-required-check-source-pinning](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-13-required-check-source-pinning) | Does tying a required check to GitHub Actions stop a fake `success`? | ⚠️ It stops a personal token, not a workflow. A commit status or check run posted with the workflow's own `GITHUB_TOKEN` clears the check. |
-| 2026-11-06 | Dependabot and unmerged branches | [test/2026-11-06-dependabot-unmerged-branches](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-11-06-dependabot-unmerged-branches) | Does Dependabot propose an unmerged `v1` branch, does that code run, and do a fork's branch or a lockfile change that? | ⚠️ Yes for a tag pin, and the PR's CI ran the unmerged code. No for a SHA pin on a tagged commit. A fork's `v2` branch had no effect. A lockfile doesn't block it, but it holds the PR to the locked commit if the branch moves. Deleting the branch fails the PR at Set up job either way. |
-| 2026-10-30 | Create issue with `contents: read` | [test/2026-10-30-create-issue-with-contents-read](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/tree/test/2026-10-30-create-issue-with-contents-read) | Can a `contents: read` token open an issue and comment on it? | ❌ No, it needs `issues: write`. With no `permissions` key at all, the repo default (`write`) lets it through. |
+Both jobs check out the pull request head into `pr/` and read only `pr/case.txt`. No step runs code from the pull
+request and no secret is read.
+
+On 2026-12-02, `GET repos/{owner}/{repo}/actions/policies` lists only policy 19364. The default rule isn't listed.
+
+## How to run
+
+Open a pull request from `test/2026-12-02-pull-request-target-policy-pr` into this branch, or push to that head branch.
+
+## Expected
+
+- `pull-request-target-policy-allowed.yml` runs and checks out the head commit.
+- `pull-request-target-policy-default.yml` fails before any job runs, with an error annotation like
+  "Event 'pull_request_target' is not allowed to trigger Actions workflows". If it runs instead, this repository
+  isn't covered by the default rule, because it was created after GA.
+
+## Result
+
+Not run yet.
+
+## Conclusion
+
+Not run yet.
