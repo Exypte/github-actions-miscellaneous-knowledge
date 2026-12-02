@@ -24,7 +24,12 @@ On 2026-12-02, `GET repos/{owner}/{repo}/actions/policies` lists only policy 193
 
 ## How to run
 
-Open a pull request from `test/2026-12-02-pull-request-target-policy-pr` into this branch, or push to that head branch.
+- The two workflows above need [PR #29](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/pull/29)
+  merged into `main` first. Then open a pull request from a fork into this branch, changing `case.txt`.
+- Without them, reopen fork PR [#21](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/pull/21)
+  into `test/2026-11-27-repository-name-condition`. It starts `repository-name-condition.yml` on `pull_request_target`, and
+  the `workflow_run` chain through `repository-name-condition-trigger.yml` on `pull_request`. Close it again afterwards.
+- To test with no enabled policy, set policy 19364 to `enforcement: disabled` for the run, then back to `active`.
 
 ## Expected
 
@@ -35,8 +40,20 @@ Open a pull request from `test/2026-12-02-pull-request-target-policy-pr` into th
 
 ## Result
 
-Not run yet.
+### 2026-12-02, 15:15 UTC: not blocked
+
+Policy 19364 disabled, so no enabled policy in the repository. Fork PR #21 reopened.
+
+| Workflow | Event | Run | Ran | `case.txt` | `MY_OWN_SECRET` |
+| -------- | ----- | --- | --- | ---------- | --------------- |
+| `repository-name-condition.yml` | `pull_request_target` | [46912310164](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/46912310164) | yes | `fork` | reachable |
+| `repository-name-condition-workflow-run.yml` | `workflow_run` | [46912363392](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/46912363392) | yes | `fork` | reachable |
+
+In both runs `own-name` and `no-condition` ran, `head-repo` and `other-name` were skipped. No error annotation about
+the event. The two workflows of this test were not on `main` yet, so they didn't run.
 
 ## Conclusion
 
-Not run yet.
+On the enforcement date, the default rule did not block `pull_request_target` from a fork here. GitHub may not have
+rolled it out yet, or it may not cover this repository (created 2026-10-30, after GA). Run it again later.
+The `workflow_run` chain is fed by `pull_request`, which the default rule never blocks, so it is expected to keep running.
