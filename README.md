@@ -52,8 +52,21 @@ Policy 19364 disabled, so no enabled policy in the repository. Fork PR #21 reope
 In both runs `own-name` and `no-condition` ran, `head-repo` and `other-name` were skipped. No error annotation about
 the event. The two workflows of this test were not on `main` yet, so they didn't run.
 
+### 2026-12-02, 16:52 UTC: still not blocked
+
+Same setup: policy 19364 disabled, fork PR #21 reopened. The policies API still lists only policy 19364.
+
+| Workflow | Event | Run | Ran | `case.txt` | `MY_OWN_SECRET` |
+| -------- | ----- | --- | --- | ---------- | --------------- |
+| `repository-name-condition.yml` | `pull_request_target` | [46929436554](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/46929436554) | yes | `fork` | reachable |
+| `repository-name-condition-trigger.yml` | `pull_request` | [46929434259](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/46929434259) | yes | | |
+
+`own-name`, `context` and `no-condition` ran, `head-repo` and `other-name` were skipped. No error annotation about
+the event. This time the `workflow_run` downstream didn't start within a few minutes of the trigger run.
+
 ## Conclusion
 
-On the enforcement date, the default rule did not block `pull_request_target` from a fork here. GitHub may not have
-rolled it out yet, or it may not cover this repository (created 2026-10-30, after GA). Run it again later.
+On the enforcement date, the default rule did not block `pull_request_target` from a fork here, in two runs 1.5 hours
+apart. GitHub may not have rolled it out yet, or it may not cover this repository (created 2026-10-30, after GA).
+Run it again later.
 The `workflow_run` chain is fed by `pull_request`, which the default rule never blocks, so it is expected to keep running.
