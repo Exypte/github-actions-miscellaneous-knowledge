@@ -62,7 +62,14 @@ Same setup: policy 19364 disabled, fork PR #21 reopened. The policies API still 
 | `repository-name-condition-trigger.yml` | `pull_request` | [46929434259](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/46929434259) | yes | | |
 
 `own-name`, `context` and `no-condition` ran, `head-repo` and `other-name` were skipped. No error annotation about
-the event. This time the `workflow_run` downstream didn't start within a few minutes of the trigger run.
+the event. The `workflow_run` downstream started 18 minutes late
+([46932215515](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/46932215515), 17:10 UTC).
+This run happened during a GitHub incident on Webhooks and Actions, opened at 16:26 UTC.
+
+### 2026-12-02, 18:46 UTC: void
+
+Same setup. No run started at all, not even the `pull_request` trigger, while githubstatus.com reported a major
+Actions outage. Policy 19364 was set back to `active` and PR #21 closed after 13 minutes.
 
 ## Conclusion
 
