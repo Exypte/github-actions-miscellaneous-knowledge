@@ -69,11 +69,27 @@ This run happened during a GitHub incident on Webhooks and Actions, opened at 16
 ### 2026-12-02, 18:46 UTC: void
 
 Same setup. No run started at all, not even the `pull_request` trigger, while githubstatus.com reported a major
-Actions outage. Policy 19364 was set back to `active` and PR #21 closed after 13 minutes.
+Actions outage. Policy 19364 was set back to `active` and PR #21 closed after 13 minutes. The queued events ran
+later anyway, at 19:05 UTC, after the policy was active again:
+[46947146145](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/46947146145)
+(`pull_request_target`, success).
+
+### 2026-12-03, 08:17 UTC: not blocked
+
+Same setup, githubstatus.com all operational. The policies API still lists only policy 19364.
+
+| Workflow | Event | Run | Ran | `case.txt` | `MY_OWN_SECRET` |
+| -------- | ----- | --- | --- | ---------- | --------------- |
+| `repository-name-condition.yml` | `pull_request_target` | [47065132228](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/47065132228) | yes | `fork` | reachable |
+| `repository-name-condition-trigger.yml` | `pull_request` | [47065131696](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/47065131696) | yes | | |
+| `repository-name-condition-workflow-run.yml` | `workflow_run` | [47065153393](https://github.com/getplumber-examples/github-actions-miscellaneous-knowledge/actions/runs/47065153393) | yes | | |
+
+`own-name`, `context` and `no-condition` ran, `head-repo` and `other-name` were skipped. No error annotation about
+the event.
 
 ## Conclusion
 
-On the enforcement date, the default rule did not block `pull_request_target` from a fork here, in two runs 1.5 hours
-apart. GitHub may not have rolled it out yet, or it may not cover this repository (created 2026-10-30, after GA).
+The default rule did not block `pull_request_target` from a fork here, on 2026-12-02 (15:15 and 16:52 UTC) or on
+2026-12-03 (08:17 UTC, no incident). GitHub may not have rolled it out yet, or it may not cover this repository (created 2026-10-30, after GA).
 Run it again later.
 The `workflow_run` chain is fed by `pull_request`, which the default rule never blocks, so it is expected to keep running.
